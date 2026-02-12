@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'task_availability.dart';
 import 'task_status.dart';
 
 class TaskModel {
@@ -10,6 +11,7 @@ class TaskModel {
     required this.estimateMinutes,
     required this.priority,
     required this.status,
+    required this.availability,
     required this.scheduledEventIds,
     required this.createdAt,
     required this.updatedAt,
@@ -21,6 +23,7 @@ class TaskModel {
   final int estimateMinutes;
   final int priority;
   final TaskStatus status;
+  final TaskAvailability availability;
   final List<String> scheduledEventIds;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -36,6 +39,9 @@ class TaskModel {
       estimateMinutes: (data['estimateMinutes'] as num?)?.toInt() ?? 30,
       priority: (data['priority'] as num?)?.toInt() ?? 1,
       status: TaskStatusX.fromName(data['status'] as String?),
+      availability: TaskAvailability.fromMap(
+        (data['availability'] as Map?)?.cast<String, dynamic>(),
+      ),
       scheduledEventIds: _readStringList(data['scheduledEventIds']),
       createdAt: _readDate(data['createdAt'], fallback: now),
       updatedAt: _readDate(data['updatedAt'], fallback: now),
@@ -50,6 +56,7 @@ class TaskModel {
       'estimateMinutes': estimateMinutes,
       'priority': priority,
       'status': status.name,
+      'availability': availability.toMap(),
       'scheduledEventIds': scheduledEventIds,
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
@@ -64,6 +71,7 @@ class TaskModel {
     int? estimateMinutes,
     int? priority,
     TaskStatus? status,
+    TaskAvailability? availability,
     List<String>? scheduledEventIds,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -75,6 +83,7 @@ class TaskModel {
       estimateMinutes: estimateMinutes ?? this.estimateMinutes,
       priority: priority ?? this.priority,
       status: status ?? this.status,
+      availability: availability ?? this.availability,
       scheduledEventIds: scheduledEventIds ?? this.scheduledEventIds,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

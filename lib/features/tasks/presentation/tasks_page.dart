@@ -9,6 +9,16 @@ import 'task_editor_sheet.dart';
 class TasksPage extends ConsumerWidget {
   const TasksPage({super.key});
 
+  static const Map<int, String> _weekdayLabel = {
+    1: 'Mon',
+    2: 'Tue',
+    3: 'Wed',
+    4: 'Thu',
+    5: 'Fri',
+    6: 'Sat',
+    7: 'Sun',
+  };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tasksAsync = ref.watch(tasksProvider);
@@ -94,7 +104,23 @@ class TasksPage extends ConsumerWidget {
     final dueText = task.dueAt == null
         ? 'No due date'
         : DateFormat.yMMMd().add_Hm().format(task.dueAt!);
-    return '$dueText • ${task.estimateMinutes}m • ${task.status.name.toUpperCase()}';
+    final restrictions = task.availability.enabled
+        ? ' • ${_availabilitySummary(task)}'
+        : '';
+    return '$dueText • ${task.estimateMinutes}m • ${task.status.name.toUpperCase()}$restrictions';
+  }
+
+  String _availabilitySummary(TaskModel task) {
+    final weekdays = task.availability.allowedWeekdays
+        .map((weekday) => _weekdayLabel[weekday] ?? '?')
+        .join('/');
+    final startMinute = task.availability.startMinute;
+    final endMinute = task.availability.endMinute;
+    final start =
+        '${(startMinute ~/ 60).toString().padLeft(2, '0')}:${(startMinute % 60).toString().padLeft(2, '0')}';
+    final end =
+        '${(endMinute ~/ 60).toString().padLeft(2, '0')}:${(endMinute % 60).toString().padLeft(2, '0')}';
+    return '$weekdays $start-$end';
   }
 
   Future<void> _openEditor(

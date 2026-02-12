@@ -54,6 +54,7 @@ class CalendarService {
     required DateTime rangeStart,
     required DateTime rangeEnd,
     List<String>? calendarIds,
+    bool includeDayWeaverManaged = false,
   }) async {
     final events = await _calendar.listEvents(
       rangeStart,
@@ -61,7 +62,11 @@ class CalendarService {
       calendarIds: calendarIds,
     );
 
-    final intervals = events
+    final blockingEvents = includeDayWeaverManaged
+        ? events
+        : events.where((event) => !isDayWeaverManaged(event)).toList();
+
+    final intervals = blockingEvents
         .map(
           (event) => TimeInterval(
             start: _max(rangeStart, event.startDate),
@@ -82,6 +87,30 @@ class CalendarService {
     final end = start.add(const Duration(days: 1));
 
     return _calendar.listEvents(start, end, calendarIds: calendarIds);
+  }
+
+  /// Deletes DayWeaver-managed events in a planning range before writing a refreshed plan.
+  Future<int> deleteManagedEventsInRange({
+    required DateTime rangeStart,
+    required DateTime rangeEnd,
+    required List<String> calendarIds,
+  }) async {
+    final events = await _calendar.listEvents(
+      rangeStart,
+      rangeEnd,
+      calendarIds: calendarIds,
+    );
+
+    final managedEventIds = events
+        .where(isDayWeaverManaged)
+        .map((event) => event.eventId)
+        .toSet();
+
+    for (final eventId in managedEventIds) {
+      await _calendar.deleteEvent(eventId: eventId);
+    }
+
+    return managedEventIds.length;
   }
 
   /// Creates a recognizable assistant-owned work block in the user's calendar.

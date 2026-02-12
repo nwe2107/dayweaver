@@ -5,6 +5,7 @@ DayWeaver is a Flutter calendar assistant that turns open tasks into proposed wo
 ## MVP Scope
 
 - Create and manage tasks (due date, estimate, priority, status)
+- Optional per-task availability constraints (allowed weekdays + time window)
 - Read device calendar busy times
 - Generate a deterministic plan for tomorrow (or next 7 days)
 - Preview the proposed blocks and unscheduled tasks
@@ -73,6 +74,7 @@ users/{uid}/settings/preferences
 - `estimateMinutes: int`
 - `priority: int (1..3)`
 - `status: "todo" | "done"`
+- `availability: { enabled, allowedWeekdays, startMinute, endMinute }`
 - `scheduledEventIds: string[]`
 - `createdAt: Timestamp`
 - `updatedAt: Timestamp`
@@ -94,15 +96,18 @@ users/{uid}/settings/preferences
 
 1. Take open tasks (`status == todo`).
 2. Sort by:
+   - constrained tasks first (tightest availability first)
    - due date ascending (nulls last)
    - priority descending
    - createdAt ascending
 3. Build work windows (tomorrow or next 7 days, from settings).
-4. Pull busy intervals from device calendar and subtract from windows.
-5. Place each task in earliest free slot that can fit `estimateMinutes`.
-6. Tasks that do not fit go to `unscheduledTaskIds`.
+4. Pull busy intervals from device calendar (excluding existing DayWeaver-managed blocks), expand each with dynamic pre/post buffer, and subtract from windows.
+5. For restricted tasks, further intersect with task-level allowed weekdays/hours.
+6. Place each task in earliest free slot that can fit `estimateMinutes` + required buffer.
+7. If task has `dueAt`, only accept placements where block end is not after due time.
+8. Tasks that do not fit go to `unscheduledTaskIds` (with unscheduled reasons).
 
-The app never edits non-DayWeaver events. Created blocks are prefixed with `[DayWeaver]`.
+The app never edits non-DayWeaver events. Created blocks are prefixed with `[DayWeaver]`. On confirm, DayWeaver replaces its own previously created blocks inside the current plan range.
 
 ## Setup
 
@@ -154,6 +159,6 @@ flutter run
 ## Future Improvements
 
 - Editable planning rules (breaks, deep work windows, hard deadlines)
-- Rescheduling / deletion of DayWeaver events when tasks change
+- Smarter rescheduling policies when users edit confirmed blocks manually
 - Rich task filtering and analytics
 - Local caching/offline mode

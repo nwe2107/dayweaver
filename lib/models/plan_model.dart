@@ -12,6 +12,7 @@ class PlanModel {
     required this.status,
     required this.blocks,
     required this.unscheduledTaskIds,
+    required this.unscheduledReasons,
     required this.explanation,
     required this.inputsSnapshot,
     required this.taskTitles,
@@ -24,6 +25,7 @@ class PlanModel {
   final PlanStatus status;
   final List<PlanBlock> blocks;
   final List<String> unscheduledTaskIds;
+  final Map<String, String> unscheduledReasons;
   final String explanation;
   final Map<String, dynamic> inputsSnapshot;
   final Map<String, String> taskTitles;
@@ -47,6 +49,7 @@ class PlanModel {
       unscheduledTaskIds: ((data['unscheduledTaskIds'] as List?) ?? const [])
           .whereType<String>()
           .toList(growable: false),
+      unscheduledReasons: _normalizeStringMap(data['unscheduledReasons']),
       explanation: data['explanation'] as String? ?? '',
       inputsSnapshot: _normalizeSnapshot(data['inputsSnapshot']),
       taskTitles: rawTaskTitles.map(
@@ -64,6 +67,7 @@ class PlanModel {
       'status': status.name,
       'blocks': blocks.map((block) => block.toMap()).toList(growable: false),
       'unscheduledTaskIds': unscheduledTaskIds,
+      'unscheduledReasons': unscheduledReasons,
       'explanation': explanation,
       'inputsSnapshot': inputsSnapshot,
       'taskTitles': taskTitles,
@@ -78,6 +82,7 @@ class PlanModel {
     PlanStatus? status,
     List<PlanBlock>? blocks,
     List<String>? unscheduledTaskIds,
+    Map<String, String>? unscheduledReasons,
     String? explanation,
     Map<String, dynamic>? inputsSnapshot,
     Map<String, String>? taskTitles,
@@ -90,6 +95,7 @@ class PlanModel {
       status: status ?? this.status,
       blocks: blocks ?? this.blocks,
       unscheduledTaskIds: unscheduledTaskIds ?? this.unscheduledTaskIds,
+      unscheduledReasons: unscheduledReasons ?? this.unscheduledReasons,
       explanation: explanation ?? this.explanation,
       inputsSnapshot: inputsSnapshot ?? this.inputsSnapshot,
       taskTitles: taskTitles ?? this.taskTitles,
@@ -114,5 +120,17 @@ class PlanModel {
       return value.map((key, mapValue) => MapEntry(key.toString(), mapValue));
     }
     return const <String, dynamic>{};
+  }
+
+  static Map<String, String> _normalizeStringMap(dynamic value) {
+    if (value is Map<String, String>) {
+      return value;
+    }
+    if (value is Map) {
+      return value.map(
+        (key, mapValue) => MapEntry(key.toString(), mapValue.toString()),
+      );
+    }
+    return const <String, String>{};
   }
 }

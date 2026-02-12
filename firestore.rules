@@ -13,6 +13,27 @@ service cloud.firestore {
       return status is string && (status == 'todo' || status == 'done');
     }
 
+    function isValidAvailability(availability) {
+      return availability is map
+        && availability.keys().hasAll([
+          'enabled',
+          'allowedWeekdays',
+          'startMinute',
+          'endMinute'
+        ])
+        && availability.enabled is bool
+        && availability.allowedWeekdays is list
+        && availability.allowedWeekdays.size() > 0
+        && availability.allowedWeekdays.hasOnly([1, 2, 3, 4, 5, 6, 7])
+        && availability.startMinute is int
+        && availability.endMinute is int
+        && availability.startMinute >= 0
+        && availability.startMinute <= 1439
+        && availability.endMinute >= 0
+        && availability.endMinute <= 1439
+        && availability.startMinute < availability.endMinute;
+    }
+
     function isValidTask(task) {
       return task.keys().hasAll([
           'id',
@@ -33,6 +54,7 @@ service cloud.firestore {
         && task.priority >= 1
         && task.priority <= 3
         && isValidTaskStatus(task.status)
+        && (!('availability' in task) || isValidAvailability(task.availability))
         && (!('dueAt' in task) || task.dueAt == null || task.dueAt is timestamp)
         && (!('scheduledEventIds' in task) || task.scheduledEventIds is list)
         && task.createdAt is timestamp

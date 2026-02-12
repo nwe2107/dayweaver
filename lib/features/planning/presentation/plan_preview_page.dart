@@ -106,8 +106,13 @@ class _PlanContent extends StatelessWidget {
       for (final entry in plan.taskTitles.entries) entry.key: entry.value,
     };
 
-    final unscheduledTitles = plan.unscheduledTaskIds
-        .map((taskId) => titleByTaskId[taskId] ?? taskId)
+    final unscheduledEntries = plan.unscheduledTaskIds
+        .map(
+          (taskId) => (
+            title: titleByTaskId[taskId] ?? taskId,
+            reason: plan.unscheduledReasons[taskId],
+          ),
+        )
         .toList(growable: false);
 
     return ListView(
@@ -150,13 +155,14 @@ class _PlanContent extends StatelessWidget {
         const SizedBox(height: 16),
         Text('Unscheduled', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
-        if (unscheduledTitles.isEmpty)
+        if (unscheduledEntries.isEmpty)
           const Text('All eligible tasks were scheduled.')
         else
-          for (final title in unscheduledTitles)
+          for (final entry in unscheduledEntries)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(title),
+              title: Text(entry.title),
+              subtitle: entry.reason == null ? null : Text(entry.reason!),
               leading: const Icon(Icons.warning_amber_rounded),
             ),
         const SizedBox(height: 16),

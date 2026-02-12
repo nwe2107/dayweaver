@@ -63,6 +63,7 @@ class PlanController extends StateNotifier<AsyncValue<PlanModel?>> {
         status: PlanStatus.proposed,
         blocks: planningResult.blocks,
         unscheduledTaskIds: planningResult.unscheduledTaskIds,
+        unscheduledReasons: planningResult.unscheduledReasons,
         explanation: planningResult.explanation,
         inputsSnapshot: {
           'daySpan': normalizedSpan,
@@ -107,6 +108,7 @@ class PlanController extends StateNotifier<AsyncValue<PlanModel?>> {
       }
 
       final tasks = await ref.read(tasksProvider.future);
+      final settings = await ref.read(settingsProvider.future);
       final titleByTaskId = {
         for (final entry in current.taskTitles.entries) entry.key: entry.value,
         for (final task in tasks) task.id: task.title,
@@ -114,6 +116,25 @@ class PlanController extends StateNotifier<AsyncValue<PlanModel?>> {
 
       final calendarService = ref.read(calendarServiceProvider);
       final firestoreService = ref.read(firestoreServiceProvider);
+
+      // Replace prior DayWeaver blocks in this range so re-plans can move tasks.
+      final planCalendarIds = {
+        for (final block in current.blocks)
+          if (block.calendarId.trim().isNotEmpty) block.calendarId,
+      };
+      if (planCalendarIds.isEmpty &&
+          settings != null &&
+          settings.targetCalendarId.trim().isNotEmpty) {
+        planCalendarIds.add(settings.targetCalendarId);
+      }
+
+      if (planCalendarIds.isNotEmpty) {
+        await calendarService.deleteManagedEventsInRange(
+          rangeStart: current.rangeStart,
+          rangeEnd: current.rangeEnd,
+          calendarIds: planCalendarIds.toList(growable: false),
+        );
+      }
 
       final confirmedBlocks = <PlanBlock>[];
       final eventIdsByTask = <String, List<String>>{};
