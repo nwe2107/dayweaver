@@ -1,0 +1,77 @@
+# -----------------------------
+# Secrets and credentials
+# -----------------------------
+.env
+.env.*
+*.env
+*serviceAccount*.json
+firebase-adminsdk*.json
+*.jks
+*.keystore
+key.properties
+*.p12
+*.pem
+secrets/
+private/
+
+# Firebase configuration artifacts (keep local unless intentionally versioned)
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+ios/GoogleService-Info.plist
+macos/Runner/GoogleService-Info.plist
+
+# -----------------------------
+# Flutter / Dart
+# -----------------------------
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub/
+.pub-cache/
+build/
+coverage/
+**/doc/api/
+
+# Generated platform dependencies
+ios/Pods/
+ios/.symlinks/
+android/.gradle/
+android/app/debug/
+android/app/profile/
+android/app/release/
+
+# Flutter build internals
+**/ios/Flutter/.last_build_id
+**/Generated.xcconfig
+**/Flutter.podspec
+
+# -----------------------------
+# IDE / editor
+# -----------------------------
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+*.swp
+*.tmp
+
+# -----------------------------
+# System files
+# -----------------------------
+.DS_Store
+Thumbs.db
+*.log
+*.class
+*.pyc
+.history
+.svn/
+.atom/
+
+# -----------------------------
+# Misc
+# -----------------------------
+app.*.symbols
+app.*.map.json
+migrate_working_dir/

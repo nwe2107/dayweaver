@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidTaskStatus(status) {
+      return status is string && (status == 'todo' || status == 'done');
+    }
+
+    function isValidTask(task) {
+      return task.keys().hasAll([
+          'id',
+          'title',
+          'estimateMinutes',
+          'priority',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && task.id is string
+        && task.id.size() > 0
+        && task.title is string
+        && task.title.size() > 0
+        && task.estimateMinutes is int
+        && task.estimateMinutes >= 0
+        && task.priority is int
+        && task.priority >= 1
+        && task.priority <= 3
+        && isValidTaskStatus(task.status)
+        && (!('dueAt' in task) || task.dueAt == null || task.dueAt is timestamp)
+        && (!('scheduledEventIds' in task) || task.scheduledEventIds is list)
+        && task.createdAt is timestamp
+        && task.updatedAt is timestamp;
+    }
+
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+
+      match /tasks/{taskId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isValidTask(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /plans/{planId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /settings/{settingId} {
+        allow read, write: if isOwner(uid);
+      }
+    }
+  }
+}
