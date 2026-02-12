@@ -20,6 +20,10 @@ class PlanComputationResult {
 }
 
 class PlanningService {
+  static const int _minimumBreakMinutes = 5;
+  static const int _maximumBreakMinutes = 30;
+  static const int _breakStepTaskMinutes = 45;
+
   /// Deterministic scheduler: earliest-fit allocation over free intervals.
   PlanComputationResult buildPlan({
     required List<TaskModel> tasks,
@@ -38,12 +42,18 @@ class PlanningService {
     final blocks = <PlanBlock>[];
     final unscheduled = <String>[];
 
-    for (final task in openTasks) {
-      final duration = Duration(
-        minutes: task.estimateMinutes.clamp(1, 24 * 60),
-      );
+    for (var taskIndex = 0; taskIndex < openTasks.length; taskIndex++) {
+      final task = openTasks[taskIndex];
+      final taskMinutes = task.estimateMinutes.clamp(1, 24 * 60);
+      final duration = Duration(minutes: taskMinutes);
+      final shouldReserveBreakAfterTask = taskIndex < openTasks.length - 1;
+      final breakMinutes = shouldReserveBreakAfterTask
+          ? _bufferMinutes(taskMinutes)
+          : 0;
+      final requiredDuration = duration + Duration(minutes: breakMinutes);
+
       final targetIndex = mutableFree.indexWhere(
-        (interval) => interval.duration >= duration,
+        (interval) => interval.duration >= requiredDuration,
       );
 
       if (targetIndex < 0) {
@@ -65,11 +75,13 @@ class PlanningService {
         ),
       );
 
-      if (endAt.isAtSameMomentAs(selectedInterval.end)) {
+      final nextCursor = endAt.add(Duration(minutes: breakMinutes));
+
+      if (!nextCursor.isBefore(selectedInterval.end)) {
         mutableFree.removeAt(targetIndex);
       } else {
         mutableFree[targetIndex] = TimeInterval(
-          start: endAt,
+          start: nextCursor,
           end: selectedInterval.end,
         );
       }
@@ -78,7 +90,8 @@ class PlanningService {
     final explanation =
         'Scheduled tasks by due date first, then priority, '
         'then creation order. Existing calendar events were treated as busy and '
-        'never overwritten.';
+        'never overwritten. Added recovery buffers between task blocks using '
+        'max(5, min(30, ceil(taskMinutes/45) * 5)) minutes.';
 
     return PlanComputationResult(
       blocks: blocks,
@@ -181,6 +194,16 @@ class PlanningService {
 
     merged.add(current);
     return merged;
+  }
+
+  int _bufferMinutes(int taskMinutes) {
+    final normalizedMinutes = taskMinutes.clamp(1, 24 * 60);
+    final breakSteps =
+        (normalizedMinutes + _breakStepTaskMinutes - 1) ~/
+        _breakStepTaskMinutes;
+    final computedBreak = breakSteps * _minimumBreakMinutes;
+
+    return computedBreak.clamp(_minimumBreakMinutes, _maximumBreakMinutes);
   }
 
   static DateTime _max(DateTime a, DateTime b) {
